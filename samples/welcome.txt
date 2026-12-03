@@ -1,0 +1,8 @@
+Server Import sample
+
+This file already lives on the server. Selecting it in the import website sends
+only its relative path from your browser. The local importer reads its bytes
+and sends them to the existing SGX backend, which encrypts and pins them in IPFS.
+A separate wallet approval registers the CID on Besu.
+
+Importing never removes or edits this original file.
