@@ -2,6 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {PrivyProvider, usePrivy, useWallets, toViemAccount} from '@privy-io/react-auth';
 import './style.css';
+import {refreshJobs} from './jobs.js';
 
 const bytes = n => n >= 1048576 ? `${(n/1048576).toFixed(1)} MB` : n >= 1024 ? `${(n/1024).toFixed(1)} KB` : `${n || 0} B`;
 const short = x => x ? `${x.slice(0,6)}…${x.slice(-4)}` : '';
@@ -33,7 +34,7 @@ function App({config}) {
  useEffect(()=> {let live=true; if(!address){setSession(null);return;} api('/session').then(async s=>{if(!live)return; if(s.address===address)setSession(s);else{await api('/logout','POST');setSession(null);}}).catch(()=>{}); return()=>{live=false;};},[address]);
  const loadFiles=async()=>{if(!session)return;setLoading(true);try{const data=await api(`/files?path=${encodeURIComponent(path)}`);setEntries(data.entries);}catch(e){setError(e.message);if(e.status===401)setSession(null);}finally{setLoading(false);}};
  useEffect(()=>{loadFiles();},[session,path]);
- useEffect(()=>{if(!session)return;let live=true; const poll=()=>api('/jobs').then(data=>{if(live)setJobs(data);}).catch(e=>{if(live){setError(e.message);if(e.status===401)setSession(null);}});poll();const timer=setInterval(poll,2000);api('/health').then(h=>live&&setHealth(h)).catch(()=>{});return()=>{live=false;clearInterval(timer);};},[session]);
+ useEffect(()=>{if(!session)return;let live=true; let polling=false; const poll=async()=>{if(polling)return;polling=true;try{const data=await refreshJobs(api,()=>live);if(live)setJobs(data);}catch(e){if(live){setError(e.message);if(e.status===401)setSession(null);}}finally{polling=false;}};poll();const timer=setInterval(poll,2000);api('/health').then(h=>live&&setHealth(h)).catch(()=>{});return()=>{live=false;clearInterval(timer);};},[session]);
  const perform=async(key,fn)=>{setBusy(key);setError('');try{await fn();}catch(e){setError(e.message);if(e.status===401)setSession(null);}finally{setBusy('');}};
  const signMessage=async message=>{const provider=await wallet.getEthereumProvider();const hex='0x'+Array.from(new TextEncoder().encode(message)).map(x=>x.toString(16).padStart(2,'0')).join('');return provider.request({method:'personal_sign',params:[hex,wallet.address]});};
  const verify=()=>perform('login',async()=>{const c=await api('/challenge','POST',{address});const signature=await signMessage(c.message);const backend_signature=await signMessage(c.backend_message);setSession(await api('/login','POST',{challenge:c.challenge,signature,backend_signature}));});

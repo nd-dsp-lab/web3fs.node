@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build"
+    "build": "vite build",
+    "test": "node --test src/jobs.test.js"
   },
   "dependencies": {
     "@privy-io/react-auth": "3.33.1",
